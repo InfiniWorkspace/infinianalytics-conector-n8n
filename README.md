@@ -91,4 +91,4 @@ The recommended pattern is to wrap your workflow with **Start** and **End** even
 
 ## Maintenance
 
-This node is developed and maintained by the [Infini](https://infini.es) team. It is not open to external contributions. For support or issues, contact [mantenimiento@infini.es](mailto:mantenimiento@infini.es).
+This node is developed and maintained by the [Infini](https://infini.es) team. It is not open to external contributions. For support or issues, contact [analytics@infini.es](mailto:analytics@infini.es).
