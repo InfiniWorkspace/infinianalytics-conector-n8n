@@ -19,7 +19,7 @@ Infini Analytics is a monitoring and observability platform for your n8n automat
 The node is [verified by n8n](https://n8n.io/integrations/infini-analytics/), so an owner or admin of the instance installs it from the editor, also in n8n Cloud:
 
 1. Open the nodes panel and search for **Infini Analytics**.
-2. Select it under **More from the community** and select **Install**.
+2. Open the one with the verified mark and select **Install node**.
 
 If your instance hides the verified nodes, install the package `n8n-nodes-infini-analytics` as the [n8n documentation](https://docs.n8n.io/integrations/community-nodes/installation/) explains.
 

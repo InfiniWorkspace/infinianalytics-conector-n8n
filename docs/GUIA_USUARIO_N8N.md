@@ -146,7 +146,7 @@ Consejos:
 
 ## 9. Ejemplo de workflow (JSON exportable de n8n)
 
-Ejemplo ilustrativo con disparador manual, creación del `execution_id`, evento `Start`, un paso de negocio y evento `End`. Puedes pegarlo en n8n con **Import from File / Clipboard** (recuerda seleccionar tu propia credencial tras importar, ya que el `id` de credencial no se transfiere entre instancias):
+Ejemplo ilustrativo con disparador manual, creación del `execution_id`, evento `Start`, un paso de negocio y evento `End`. Puedes pegarlo en n8n con Ctrl+V, o con **Import JSON** en el menú del flujo (recuerda seleccionar tu propia credencial tras importar, ya que el `id` de credencial no se transfiere entre instancias):
 
 ```json
 {

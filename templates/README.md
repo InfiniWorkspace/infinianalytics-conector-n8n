@@ -1,6 +1,6 @@
 # Workflow templates
 
-Three workflows to import in n8n with **Import from File**. They have no credentials: choose yours in each node after importing. All of them use the verified node `n8n-nodes-infini-analytics`.
+Three workflows to import in n8n: in the menu of a new workflow (the three dots), select **Import JSON**. In older versions it is **Import from File**. They have no credentials: choose yours in each node after importing. All of them use the verified node `n8n-nodes-infini-analytics`.
 
 | File | Use it when | Needs |
 |---|---|---|
