@@ -11,17 +11,17 @@ Infini Analytics is a monitoring and observability platform for your n8n automat
 [Credentials](#credentials)  
 [Compatibility](#compatibility)  
 [Usage](#usage)  
+[Development](#development)  
 [Resources](#resources)  
 
 ## Installation
 
-Follow the [installation guide](https://docs.n8n.io/integrations/community-nodes/installation/) in the n8n community nodes documentation.
+The node is [verified by n8n](https://n8n.io/integrations/infini-analytics/), so an owner or admin of the instance installs it from the editor, also in n8n Cloud:
 
-In short:
+1. Open the nodes panel and search for **Infini Analytics**.
+2. Select it under **More from the community** and select **Install**.
 
-1. Go to **Settings → Community Nodes**.
-2. Select **Install**.
-3. Enter `n8n-nodes-infini-analytics` and confirm.
+If your instance hides the verified nodes, install the package `n8n-nodes-infini-analytics` as the [n8n documentation](https://docs.n8n.io/integrations/community-nodes/installation/) explains.
 
 ## Operations
 
@@ -39,20 +39,14 @@ Supported event types:
 
 ## Credentials
 
-To use this node you need an active **Infini Analytics** account. Your account provides the three values required to configure the node:
+You need an [Infini Analytics](https://analytics.infini.es) account. Create a credential of the type **Infini Analytics API** in n8n with:
 
-| Value | Description |
+| Field | Description |
 |---|---|
-| **Bearer Token** | Your API authentication token |
-| **Automation ID** | The unique identifier of the automation registered in Infini Analytics |
-| **Execution ID** | The unique identifier for the specific execution run |
+| **Bearer Token** | The registration token of your organization |
+| **API URL** | The address of the API. Leave it as it is unless you use another environment |
 
-To set up credentials in n8n:
-
-1. Log in to [analytics.infini.es](https://analytics.infini.es) and retrieve your Bearer Token.
-2. In n8n, go to **Credentials → New Credential**.
-3. Search for **Infini Analytics API**.
-4. Enter your **Bearer Token** and save.
+When you save it, n8n checks the token. The check registers no event.
 
 ## Compatibility
 
@@ -60,28 +54,28 @@ Tested against n8n **1.x** and above. Minimum recommended version: `1.0.0`.
 
 ## Usage
 
-The recommended pattern is to wrap your workflow with **Start** and **End** events, and add **Event** or **Warning** nodes at key steps in between.
+Put a **Start** event after the trigger and an **End** event as the last step. Add **Event** or **Warning** in between where you want to leave a trace.
 
-**Basic monitoring setup:**
+| Field | What to write |
+|---|---|
+| **Automation ID** | The ID of the automation, copied from its page in Infini Analytics |
+| **Execution ID** | The same value in all the nodes of a run. `{{ $execution.id }}` works without any other node |
+| **Description** | The text you will read in the execution. It accepts expressions |
+| **Error ID** and **Error Description** | Only with the type **Error**: a short code and the detail |
 
-```
-[Trigger] → [Infini Analytics: Start] → [...your workflow...] → [Infini Analytics: End]
-```
+Three things to know:
 
-**With intermediate checkpoints and error handling:**
+- **If Infini Analytics does not answer, the node fails and stops your workflow.** To avoid it, open **Settings** in each Infini Analytics node and set **On Error** to **Continue**.
+- **The node registers one event per item.** If several items reach it, turn on **Execute Once** in its settings.
+- **Its output is the answer of the API**, not the data it received. To use earlier data in the next nodes, refer to the node that has it, for example `{{ $('Fetch customers').item.json.name }}`.
 
-```
-[Trigger] → [Infini: Start] → [Step A] → [Infini: Event] → [Step B] → [Infini: End]
-                                                 ↓ on error
-                                          [Infini: Error]
-```
+To register failures, add an **Error Trigger** to the same workflow, followed by an Infini Analytics node of the type **Error** with `{{ $json.execution.id }}` as the execution ID. It only runs in production executions.
 
-**Parameter tips:**
+[templates](templates/README.md) has three workflows ready to import.
 
-- **Automation ID** and **Execution ID** are provided by your Infini Analytics account. Use them as static values or pass them dynamically via n8n expressions.
-- **Description** accepts free text and n8n expressions. Use it to include dynamic context, for example: `Processed {{ $json.count }} records`.
-- When **Event Type** is set to **Error**, two extra fields appear: **Error ID** (a short code identifying the error) and **Error Description** (a detailed description, typically the error message from the platform or language). Registering an **Error** event marks the execution as failed.
-- Enable **Continue on Fail** on the node if you want analytics failures to never block your main workflow.
+## Development
+
+`npm test` builds the node and runs its tests, which open no connection. `npm run lint` checks the rules of n8n for community nodes. To try the node against another environment, change **API URL** in the credential: the default one is production.
 
 ## Resources
 

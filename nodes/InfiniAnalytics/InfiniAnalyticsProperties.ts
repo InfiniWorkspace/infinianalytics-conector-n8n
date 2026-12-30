@@ -22,8 +22,8 @@ export const properties: INodeProperties[] = [
 		type: 'string',
 		default: '',
 		required: true,
-		placeholder: 'e.g. auto_abc123',
-		description: 'The unique identifier of the automation, provided by Infini Analytics',
+		placeholder: 'e.g. 3f0c1b52-6f0e-4a53-9a57-0c6f3f1a2b4d',
+		description: 'The ID of the automation, copied from its page in Infini Analytics',
 	},
 	{
 		displayName: 'Execution ID',
@@ -31,8 +31,8 @@ export const properties: INodeProperties[] = [
 		type: 'string',
 		default: '',
 		required: true,
-		placeholder: 'e.g. exec_xyz789',
-		description: 'The unique identifier of the current execution run, provided by Infini Analytics',
+		placeholder: 'e.g. 1024',
+		description: 'Groups the events of one run. Use the same value in all the Infini Analytics nodes of the workflow: the execution ID of n8n is a good one.',
 	},
 	{
 		displayName: 'Description',

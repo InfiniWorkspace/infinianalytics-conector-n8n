@@ -37,7 +37,7 @@ El nodo necesita una credencial de tipo **Infini Analytics API**, con un único 
 1. Entra en [analytics.infini.es](https://analytics.infini.es) con tu cuenta y localiza tu token de API (Bearer Token) en la sección de tu cuenta/organización.
 2. En n8n, ve a **Credentials → New Credential**.
 3. Busca **Infini Analytics API**.
-4. Pega el token en el campo **Bearer Token** y guarda.
+4. Pega el token en el campo **Bearer Token** y guarda. Deja **API URL** como está, salvo que uses otro entorno.
 
 Al guardar, n8n valida automáticamente el token haciendo una llamada de prueba contra Infini Analytics; si el token no es válido, la credencial no se guardará como "verificada".
 
@@ -82,7 +82,7 @@ En el campo **Execution ID** de cada nodo Infini Analytics, usa siempre una expr
 | Campo | Tipo | Obligatorio | Descripción |
 |---|---|---|---|
 | **Event Type** | Lista | Sí | `Start` · `Event` · `Warning` · `Error` · `End` |
-| **Automation ID** | Texto | Sí | Se copia de tu automatización en Infini Analytics Web, p. ej. `auto_abc123` |
+| **Automation ID** | Texto | Sí | Se copia de tu automatización en Infini Analytics Web, p. ej. `3f0c1b52-6f0e-4a53-9a57-0c6f3f1a2b4d` |
 | **Execution ID** | Texto (expresión) | Sí | Referencia al nodo `execution_id` creado una vez al inicio del flujo — ver [sección 5](#5-crear-el-execution_id-una-sola-vez-por-ejecución): `{{ $('execution_id').item.json.execution_id }}` |
 | **Description** | Texto (admite expresiones) | Sí | Texto libre, p. ej. `Processed {{ $json.count }} records` |
 | **Error ID** *(solo si Event Type = Error)* | Texto | Sí | Código corto del error, p. ej. `e0001` |
@@ -184,7 +184,7 @@ Ejemplo ilustrativo con disparador manual, creación del `execution_id`, evento 
     {
       "parameters": {
         "eventType": "START",
-        "automationId": "auto_abc123",
+        "automationId": "3f0c1b52-6f0e-4a53-9a57-0c6f3f1a2b4d",
         "executionId": "={{ $('execution_id').item.json.execution_id }}",
         "description": "Automatización iniciada"
       },
@@ -212,7 +212,7 @@ Ejemplo ilustrativo con disparador manual, creación del `execution_id`, evento 
     {
       "parameters": {
         "eventType": "END",
-        "automationId": "auto_abc123",
+        "automationId": "3f0c1b52-6f0e-4a53-9a57-0c6f3f1a2b4d",
         "executionId": "={{ $('execution_id').item.json.execution_id }}",
         "description": "Automatización finalizada correctamente"
       },
@@ -265,7 +265,7 @@ token: <tu Bearer Token>
 
 ```json
 {
-  "automation_id": "auto_abc123",
+  "automation_id": "3f0c1b52-6f0e-4a53-9a57-0c6f3f1a2b4d",
   "execution_id": "2026-07-10T07:16:12.897Z",
   "event": "START",
   "description": "Automatización iniciada"
@@ -276,7 +276,7 @@ token: <tu Bearer Token>
 
 ```json
 {
-  "automation_id": "auto_abc123",
+  "automation_id": "3f0c1b52-6f0e-4a53-9a57-0c6f3f1a2b4d",
   "execution_id": "2026-07-10T07:16:12.897Z",
   "event": "ERROR",
   "description": "Fallo al procesar el pedido",
