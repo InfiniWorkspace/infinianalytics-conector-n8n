@@ -14,7 +14,7 @@ Every morning it downloads a list of customers, leaves out the ones without an e
 
 ## Alert when a workflow has not run, even if n8n is down
 
-An error workflow does not run when the execution never started. This one asks the n8n API every hour for the last successful production run of each workflow in a list and compares it with a limit in hours. The late ones go to a Slack channel, once a day while they are still late, and are registered as a warning.
+An error workflow does not run when the execution never started. This one asks the n8n API every hour for the last successful production run of each workflow in a list and compares it with a limit in hours. Runs by hand and those of an Error Trigger do not count. The late ones go to a Slack channel, once a day while they are still late, and are registered as a warning.
 
 If n8n stops, so does this workflow. That is why it registers its own runs: with an hourly periodicity in Infini Analytics, the notification comes from outside when they stop arriving.
 
