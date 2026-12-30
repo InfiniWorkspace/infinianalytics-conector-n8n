@@ -1,5 +1,7 @@
 import type { IAuthenticateGeneric, ICredentialTestRequest, ICredentialType, INodeProperties } from 'n8n-workflow';
 
+export const DEFAULT_BASE_URL = 'https://api.analytics.infini.es';
+
 export class InfiniAnalyticsApi implements ICredentialType {
 	name = 'infiniAnalyticsApi';
 	displayName = 'Infini Analytics API';
@@ -15,6 +17,13 @@ export class InfiniAnalyticsApi implements ICredentialType {
 			default: '',
 			required: true,
 		},
+		{
+			displayName: 'API URL',
+			name: 'baseUrl',
+			type: 'string',
+			default: DEFAULT_BASE_URL,
+			description: 'Address of the Infini Analytics API. Leave it as it is unless you use another environment.',
+		},
 	];
 
 	authenticate: IAuthenticateGeneric = {
@@ -28,18 +37,10 @@ export class InfiniAnalyticsApi implements ICredentialType {
 
 	test: ICredentialTestRequest = {
 		request: {
-			method: 'POST',
-			url: 'https://api.analytics.infini.es/v1/register/',
-			headers: {
-				'Content-Type': 'application/json',
-			},
-			body: {
-				automation_id: 'credential-test',
-				execution_id: 'credential-test',
-				event: 'EVENT',
-				description: 'n8n credential test',
-			},
-			json: true,
+			method: 'GET',
+			// Only says who the token belongs to: it registers no event.
+			baseURL: `={{ (($credentials?.baseUrl || '').trim() || '${DEFAULT_BASE_URL}').replace(/\\/+$/, '') }}`,
+			url: '/v1/ping/',
 		},
 	};
 }

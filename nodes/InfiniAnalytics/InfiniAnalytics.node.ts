@@ -7,6 +7,7 @@ import {
 	NodeApiError,
 	NodeConnectionTypes,
 } from 'n8n-workflow';
+import { DEFAULT_BASE_URL } from '../../credentials/InfiniAnalyticsApi.credentials';
 import { properties } from './InfiniAnalyticsProperties';
 
 export class InfiniAnalytics implements INodeType {
@@ -51,12 +52,15 @@ export class InfiniAnalytics implements INodeType {
 			}
 
 			try {
+				const { baseUrl } = await this.getCredentials('infiniAnalyticsApi', i);
+				// Credentials saved before the field existed have no address.
+				const apiUrl = (((baseUrl as string) ?? '').trim() || DEFAULT_BASE_URL).replace(/\/+$/, '');
 				const response = await this.helpers.httpRequestWithAuthentication.call(
 					this,
 					'infiniAnalyticsApi',
 					{
 						method: 'POST',
-						url: 'https://api.analytics.infini.es/v1/register/',
+						url: `${apiUrl}/v1/register/`,
 						headers: {
 							'Content-Type': 'application/json',
 						},
