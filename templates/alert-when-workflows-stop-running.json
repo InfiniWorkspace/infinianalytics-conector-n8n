@@ -1,0 +1,459 @@
+{
+  "name": "Alert when a workflow has not run, even if n8n is down, with Infini Analytics and Slack",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "### How it works\nAn error workflow only tells you about runs that started. This one is for whoever looks after scheduled workflows and needs to know when one **has not run**.\n\nEvery hour it asks the n8n API for the last successful production run of each workflow in your list. If one is older than allowed, it sends a Slack message and registers a warning in Infini Analytics. It repeats the message after 24 hours, not every hour.\n\nIt also registers its own start and end. If n8n stops, this workflow stops too, and Infini Analytics notifies you from outside because the hourly run is missing.\n\n### Setup\n1. In the nodes panel, search for **Infini Analytics** and install the verified node (package `n8n-nodes-infini-analytics`). An owner or admin of the instance has to do it.\n2. Create an **n8n API** credential with an API key of your instance, and a **Slack** one. Choose them in their nodes and set the channel.\n3. In [analytics.infini.es](https://analytics.infini.es), add an automation that runs every hour and create a notification for when it does not run on schedule.\n4. Create an **Infini Analytics API** credential with your registration token and choose it in the four Infini Analytics nodes.\n5. Paste the automation ID in **Settings** and in **Register error**.\n6. Write your workflows and their limit in hours in **Workflows to watch**, then publish.\n\n### Limits\nThe watched workflows have to save their successful executions. A daily workflow that rests at the weekend needs a limit of more than 72 hours.",
+        "height": 960,
+        "width": 460
+      },
+      "id": "15591a14-91f8-4331-a3fb-23384283fc42",
+      "name": "Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -760,
+        -300
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Open the run\nThis hourly run is also the sign that n8n is alive.",
+        "height": 320,
+        "width": 660,
+        "color": 7
+      },
+      "id": "7911057b-caef-460e-a323-cdae9a5fb1e4",
+      "name": "Section: start",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -260,
+        -120
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Compare with the limit\nReads the last 20 successful runs of each workflow and ignores the manual ones: somebody testing it does not mean that the schedule works.",
+        "height": 320,
+        "width": 640,
+        "color": 7
+      },
+      "id": "b91e5d0e-9c95-4889-a078-f7d819242bf4",
+      "name": "Section: check",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        420,
+        -120
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Notify and close the run\nThe message names each late workflow and its last run. With nothing late, only the end is registered.",
+        "height": 500,
+        "width": 920,
+        "color": 7
+      },
+      "id": "a6bf2123-4c59-4375-aa98-d524bd02737a",
+      "name": "Section: notify",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1080,
+        -120
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## If the check itself fails\nFor example, because the API key expired. It runs apart, so it cannot read **Settings**.",
+        "height": 320,
+        "width": 660,
+        "color": 7
+      },
+      "id": "021a8649-2912-429c-aa67-09e60c9be939",
+      "name": "Section: error",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -260,
+        260
+      ]
+    },
+    {
+      "parameters": {
+        "content": "**Paste the automation ID here too**\nWithout it, failures are not registered.",
+        "height": 140,
+        "width": 280,
+        "color": 3
+      },
+      "id": "efb6d927-32f5-44df-ae4b-520ac2c99964",
+      "name": "Warning: automation ID",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        120,
+        600
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours"
+            }
+          ]
+        }
+      },
+      "id": "c69617a8-7915-45f5-acc3-a1dc9abd0b82",
+      "name": "Every hour",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -200,
+        20
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "12162fcf-51bd-4281-a49e-14b168d37e15",
+              "name": "automation_id",
+              "value": "PASTE_YOUR_AUTOMATION_ID",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "8542654c-7415-429d-a55f-ee75c1c88cf1",
+      "name": "Settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        20,
+        20
+      ]
+    },
+    {
+      "parameters": {
+        "eventType": "START",
+        "automationId": "={{ $('Settings').first().json.automation_id }}",
+        "executionId": "={{ $execution.id }}",
+        "description": "Check started"
+      },
+      "id": "47603e8b-7c51-4f15-a77d-eb821cab6dd4",
+      "name": "Register start",
+      "type": "n8n-nodes-infini-analytics.infiniAnalytics",
+      "typeVersion": 1,
+      "position": [
+        240,
+        20
+      ],
+      "executeOnce": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// The ID is the last part of the address of the workflow. max_hours is the longest time it can go without a run.\nconst workflows = [\n  { workflow_id: 'PASTE_A_WORKFLOW_ID', name: 'Daily report', max_hours: 25 },\n  { workflow_id: 'PASTE_ANOTHER_WORKFLOW_ID', name: 'Hourly sync', max_hours: 2 },\n];\n\nreturn workflows.map((json) => ({ json }));"
+      },
+      "id": "e4b7bf91-9348-4eef-a348-56369240eee4",
+      "name": "Workflows to watch",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        20
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "execution",
+        "operation": "getAll",
+        "returnAll": false,
+        "limit": 20,
+        "filters": {
+          "workflowId": {
+            "__rl": true,
+            "value": "={{ $json.workflow_id }}",
+            "mode": "id"
+          },
+          "status": "success"
+        },
+        "options": {},
+        "requestOptions": {}
+      },
+      "id": "f6f9d476-c847-45f4-a9c9-2fcb5b0d3272",
+      "name": "Get last runs",
+      "type": "n8n-nodes-base.n8n",
+      "typeVersion": 1,
+      "position": [
+        680,
+        20
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const REMIND_AFTER_HOURS = 24;\nconst HOUR = 60 * 60 * 1000;\nconst now = Date.now();\n\nconst runs = $input.all().map((item) => item.json).filter((run) => run.workflowId && run.mode !== 'manual');\n// Kept between production runs, so the same silence is not notified every hour.\nconst memory = $getWorkflowStaticData('global');\nconst notified = memory.notified ?? {};\nconst stillLate = {};\nconst lines = [];\n\nfor (const { json: watched } of $('Workflows to watch').all()) {\n  const starts = runs\n    .filter((run) => String(run.workflowId) === String(watched.workflow_id))\n    .map((run) => new Date(run.startedAt).getTime());\n  const last = starts.length ? Math.max(...starts) : null;\n  if (last !== null && now - last <= watched.max_hours * HOUR) continue;\n\n  const before = notified[watched.workflow_id];\n  const remind = !before || now - before >= REMIND_AFTER_HOURS * HOUR;\n  stillLate[watched.workflow_id] = remind ? now : before;\n  if (remind) {\n    lines.push(last === null\n      ? `${watched.name}: no successful run on record`\n      : `${watched.name}: last successful run ${Math.round((now - last) / HOUR)} hours ago, the limit is ${watched.max_hours}`);\n  }\n}\nmemory.notified = stillLate;\n\nreturn [{\n  json: {\n    watched: $('Workflows to watch').all().length,\n    late: Object.keys(stillLate).length,\n    notify: lines.length > 0,\n    message: lines.join('\\n'),\n  },\n}];"
+      },
+      "id": "8db105c9-fa06-4493-aed9-5ff8e23e90d9",
+      "name": "Find late workflows",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        20
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "e961f421-218e-48a8-aa00-57509ae8ec1c",
+              "leftValue": "={{ $json.notify }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "f85bbef8-bb26-40bb-a2cd-1f5b4d1473d2",
+      "name": "Anything to notify?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1140,
+        20
+      ]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "#alerts",
+          "mode": "name"
+        },
+        "text": "=Workflows that have not run:\n{{ $('Find late workflows').first().json.message }}",
+        "otherOptions": {}
+      },
+      "id": "fe5817ed-4f93-4f18-a32c-5e4dd81f4860",
+      "name": "Send Slack message",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        1360,
+        -20
+      ],
+      "executeOnce": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "eventType": "WARNING",
+        "automationId": "={{ $('Settings').first().json.automation_id }}",
+        "executionId": "={{ $execution.id }}",
+        "description": "={{ $('Find late workflows').first().json.message.slice(0, 2000) }}"
+      },
+      "id": "e73b22d7-0181-4a62-a8aa-dd8165cfe255",
+      "name": "Register warning",
+      "type": "n8n-nodes-infini-analytics.infiniAnalytics",
+      "typeVersion": 1,
+      "position": [
+        1580,
+        -20
+      ],
+      "executeOnce": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "eventType": "END",
+        "automationId": "={{ $('Settings').first().json.automation_id }}",
+        "executionId": "={{ $execution.id }}",
+        "description": "={{ $('Find late workflows').first().json.watched }} workflows checked, {{ $('Find late workflows').first().json.late }} late"
+      },
+      "id": "ab194a7d-dae0-46b1-af99-19f141023bed",
+      "name": "Register end",
+      "type": "n8n-nodes-infini-analytics.infiniAnalytics",
+      "typeVersion": 1,
+      "position": [
+        1800,
+        180
+      ],
+      "executeOnce": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {},
+      "id": "a472b2f2-0a8e-44c4-ac8c-05cb0c3b6064",
+      "name": "When this workflow fails",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        -200,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "eventType": "ERROR",
+        "automationId": "PASTE_YOUR_AUTOMATION_ID",
+        "executionId": "={{ $json.execution?.id ?? 'activation-' + $now.toMillis() }}",
+        "description": "={{ $json.execution ? 'The workflow failed. ' + ($json.execution.url ?? '') : 'The trigger could not start the workflow.' }}",
+        "errorId": "={{ $json.execution?.lastNodeExecuted ?? 'trigger' }}",
+        "errorDescription": "={{ ($json.execution?.error?.message ?? $json.trigger?.error?.message ?? 'n8n sent no message').slice(0, 5000) }}"
+      },
+      "id": "0c3ae688-4a50-4ef3-a751-49a1a6924019",
+      "name": "Register error",
+      "type": "n8n-nodes-infini-analytics.infiniAnalytics",
+      "typeVersion": 1,
+      "position": [
+        200,
+        400
+      ],
+      "executeOnce": true,
+      "onError": "continueRegularOutput"
+    }
+  ],
+  "connections": {
+    "Every hour": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings": {
+      "main": [
+        [
+          {
+            "node": "Register start",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Register start": {
+      "main": [
+        [
+          {
+            "node": "Workflows to watch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Workflows to watch": {
+      "main": [
+        [
+          {
+            "node": "Get last runs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get last runs": {
+      "main": [
+        [
+          {
+            "node": "Find late workflows",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find late workflows": {
+      "main": [
+        [
+          {
+            "node": "Anything to notify?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Anything to notify?": {
+      "main": [
+        [
+          {
+            "node": "Send Slack message",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Register end",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Slack message": {
+      "main": [
+        [
+          {
+            "node": "Register warning",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Register warning": {
+      "main": [
+        [
+          {
+            "node": "Register end",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When this workflow fails": {
+      "main": [
+        [
+          {
+            "node": "Register error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

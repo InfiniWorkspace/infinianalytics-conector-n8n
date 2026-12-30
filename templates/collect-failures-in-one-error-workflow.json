@@ -1,0 +1,271 @@
+{
+  "name": "Collect the failures of all your workflows in Infini Analytics from one error workflow",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "### How it works\nThis error workflow is for teams with many workflows that want one history of failures instead of scattered messages. You choose it as the error workflow of each one and do not add any node to them.\n\nWhen one fails, it finds the automation that belongs to it and registers the error in Infini Analytics with the node that failed, the message and the link to the execution. Repeated failures stay under the same automation, so you can see since when it happens.\n\nIf the workflow is not in your list, or the event could not be registered, the failure goes to Slack. No failure is lost because of a missing step in the setup.\n\n### Setup\n1. In the nodes panel, search for **Infini Analytics** and install the verified node (package `n8n-nodes-infini-analytics`). An owner or admin of the instance has to do it.\n2. In [analytics.infini.es](https://analytics.infini.es), add one automation per workflow and copy their IDs.\n3. Create an **Infini Analytics API** credential with your registration token and choose it in **Register error**. Choose your **Slack** credential and channel.\n4. Write the ID of each workflow and of its automation in **Describe the failure**.\n5. Publish this workflow. In the settings of each of the others, choose it as **Error workflow**.\n\n### Customization\nIf a workflow also registers its start and end with `{{ $execution.id }}` as the execution ID, the error joins that same execution.\n\n### Limits\nIt only sees production runs that started and failed. A workflow that never starts sends nothing.",
+        "height": 900,
+        "width": 460
+      },
+      "id": "300bc4d3-5aac-4c83-a096-1fe0cb34e774",
+      "name": "Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -760,
+        -300
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Read the failure\nAlso covers a trigger that could not start its workflow, which arrives with other fields and without an execution.",
+        "height": 320,
+        "width": 520,
+        "color": 7
+      },
+      "id": "6ba91b2a-b031-4a3a-ae2b-1666395674ae",
+      "name": "Section: failure",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -260,
+        -120
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Register it\nOnly the workflows in your list. The error ID is the name of the node that failed.",
+        "height": 320,
+        "width": 700,
+        "color": 7
+      },
+      "id": "3afd9f9e-94ca-4c36-a036-d6531e4a1186",
+      "name": "Section: register",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        280,
+        -120
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Do not lose it\nWorkflows without an automation, and errors that could not be registered.",
+        "height": 300,
+        "width": 940,
+        "color": 7
+      },
+      "id": "334b752a-5033-41dd-a974-3300b18423d8",
+      "name": "Section: fallback",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        280,
+        220
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "f871693b-ec2f-44a9-a420-0ecd58c8b51d",
+      "name": "When a workflow fails",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        -200,
+        20
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// ID of the workflow in n8n: ID of its automation in Infini Analytics.\nconst AUTOMATIONS = {\n  PASTE_A_WORKFLOW_ID: 'PASTE_ITS_AUTOMATION_ID',\n};\n\nconst { execution, trigger, workflow } = $input.first().json;\nconst error = execution?.error ?? trigger?.error;\nconst automationId = AUTOMATIONS[workflow.id] ?? '';\n\nreturn [{\n  json: {\n    workflow: workflow.name,\n    automation_id: automationId,\n    has_automation: automationId !== '',\n    // Without an execution, the time keeps one failure apart from the next.\n    execution_id: execution?.id ?? `activation-${Date.now()}`,\n    node: execution?.lastNodeExecuted ?? 'trigger',\n    message: String(error?.message ?? 'n8n sent no message').slice(0, 5000),\n    url: execution?.url ?? '',\n  },\n}];"
+      },
+      "id": "4d8f1c94-aeff-4f1c-a153-0547dd1476f1",
+      "name": "Describe the failure",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        60,
+        20
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "a0b672f2-d67f-4d4f-a3fb-1829af788b21",
+              "leftValue": "={{ $json.has_automation }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "6649f5d6-3143-4903-aec8-3c55686d90c0",
+      "name": "Is it in the list?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        340,
+        20
+      ]
+    },
+    {
+      "parameters": {
+        "eventType": "ERROR",
+        "automationId": "={{ $json.automation_id }}",
+        "executionId": "={{ $json.execution_id }}",
+        "description": "={{ $json.workflow }} failed in {{ $json.node }}. {{ $json.url }}",
+        "errorId": "={{ $json.node }}",
+        "errorDescription": "={{ $json.message }}"
+      },
+      "id": "8ae1bc45-9d77-4064-acc4-c9c816cf4183",
+      "name": "Register error",
+      "type": "n8n-nodes-infini-analytics.infiniAnalytics",
+      "typeVersion": 1,
+      "position": [
+        580,
+        0
+      ],
+      "executeOnce": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "e86493b2-09b0-43d3-acca-8efb17149212",
+              "leftValue": "={{ !$json.error }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "916f56cc-0233-4089-a5f4-e34ecaeae764",
+      "name": "Was it registered?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        800,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "#alerts",
+          "mode": "name"
+        },
+        "text": "={{ $('Describe the failure').first().json.workflow }} failed in {{ $('Describe the failure').first().json.node }}: {{ $('Describe the failure').first().json.message }}\n{{ $('Describe the failure').first().json.url }}\n{{ $('Describe the failure').first().json.has_automation ? 'It could not be registered in Infini Analytics.' : 'It has no automation in Infini Analytics.' }}",
+        "otherOptions": {}
+      },
+      "id": "c499060f-2cf3-4c79-a250-5314ee2e7399",
+      "name": "Send Slack message",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        1040,
+        340
+      ],
+      "executeOnce": true,
+      "onError": "continueRegularOutput"
+    }
+  ],
+  "connections": {
+    "When a workflow fails": {
+      "main": [
+        [
+          {
+            "node": "Describe the failure",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Describe the failure": {
+      "main": [
+        [
+          {
+            "node": "Is it in the list?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is it in the list?": {
+      "main": [
+        [
+          {
+            "node": "Register error",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send Slack message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Register error": {
+      "main": [
+        [
+          {
+            "node": "Was it registered?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Was it registered?": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Send Slack message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

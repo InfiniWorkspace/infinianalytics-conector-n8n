@@ -1,0 +1,420 @@
+{
+  "name": "Log the start, warnings, end and errors of a scheduled workflow with Infini Analytics",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "### How it works\nThis workflow is for teams that need a record of every run of a scheduled workflow. It downloads a list of customers every morning, leaves out the ones without an email address and tells Infini Analytics what happened: when the run started, how many rows it left out, when it ended and, if it failed, in which node and with which message.\n\nAll the events of a run share the execution ID of n8n, so they appear together as one execution. The Error Trigger in the same workflow registers the failures of production runs.\n\n### Setup\n1. In the nodes panel, search for **Infini Analytics** and install the verified node (package `n8n-nodes-infini-analytics`). An owner or admin of the instance has to do it.\n2. Create an account at [analytics.infini.es](https://analytics.infini.es), add an automation and copy its ID.\n3. Create an **Infini Analytics API** credential with your registration token and choose it in the four Infini Analytics nodes.\n4. Paste the automation ID in **Settings** and in **Register error**.\n5. Set how often it runs in the automation, publish the workflow and create a notification for errors and for runs that do not start.\n\n### Customization\nReplace **Fetch customers**, **Check the rows** and **Save the customers** with your own steps. Keep an Infini Analytics node as the first and the last one.\n\n### Limits\nManual runs do not start the Error Trigger. n8n has to save failed executions for the error to reach the same run.",
+        "height": 880,
+        "width": 460
+      },
+      "id": "8008dd2d-8684-458e-a78e-bd26a9f67682",
+      "name": "Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -760,
+        -300
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Open the run\n**Settings** holds the values to change. The first event opens the execution in Infini Analytics.",
+        "height": 320,
+        "width": 660,
+        "color": 7
+      },
+      "id": "8aeae318-bcf6-4206-ac4e-3356351efea9",
+      "name": "Section: start",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -260,
+        -120
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Your work\nSample steps. **Check the rows** always returns one item, so the end is registered also when there are no customers.",
+        "height": 320,
+        "width": 640,
+        "color": 7
+      },
+      "id": "48b55610-eb89-4c03-aee8-5995e348cb17",
+      "name": "Section: work",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        420,
+        -120
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Close the run\nIf rows were left out, a warning says how many. The execution then ends with a warning instead of a plain success.",
+        "height": 500,
+        "width": 700,
+        "color": 7
+      },
+      "id": "e1f3558b-a9c0-4967-a88c-175ceb9fba50",
+      "name": "Section: end",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1080,
+        -120
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Register the failure\nA workflow with an Error Trigger is its own error workflow. It runs apart, so it cannot read **Settings**.",
+        "height": 320,
+        "width": 660,
+        "color": 7
+      },
+      "id": "7c53f01e-3e8e-4049-a4b5-d688e9609e13",
+      "name": "Section: error",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -260,
+        260
+      ]
+    },
+    {
+      "parameters": {
+        "content": "**Paste the automation ID here too**\nWithout it, failures are not registered.",
+        "height": 140,
+        "width": 280,
+        "color": 3
+      },
+      "id": "ad1d2e23-d0e5-4b3c-a046-c63b7c904126",
+      "name": "Warning: automation ID",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        120,
+        600
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 7
+            }
+          ]
+        }
+      },
+      "id": "548f4f8e-44cd-4a82-a2db-d063d7916e38",
+      "name": "Every morning at 7",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -200,
+        20
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "143fcd92-b33f-4149-ad92-786c3ac121a7",
+              "name": "automation_id",
+              "value": "PASTE_YOUR_AUTOMATION_ID",
+              "type": "string"
+            },
+            {
+              "id": "5a7b3758-2434-4275-a585-407fbefc46b3",
+              "name": "customers_url",
+              "value": "https://jsonplaceholder.typicode.com/users",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "87af7ec6-2bd6-4f53-a92c-97469aecda3c",
+      "name": "Settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        20,
+        20
+      ]
+    },
+    {
+      "parameters": {
+        "eventType": "START",
+        "automationId": "={{ $('Settings').first().json.automation_id }}",
+        "executionId": "={{ $execution.id }}",
+        "description": "Customer sync started"
+      },
+      "id": "a1129338-9974-4b7a-a75c-5614e7d62788",
+      "name": "Register start",
+      "type": "n8n-nodes-infini-analytics.infiniAnalytics",
+      "typeVersion": 1,
+      "position": [
+        240,
+        20
+      ],
+      "executeOnce": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "url": "={{ $('Settings').first().json.customers_url }}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "aca8f5a2-b982-4c84-a359-9efc12c549b0",
+      "name": "Fetch customers",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        480,
+        20
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "// One item out, whatever comes in: with no items, the end would never be registered.\nconst rows = $input.all().map((item) => item.json).filter((row) => Object.keys(row).length > 0);\nconst customers = rows\n  .filter((row) => row.email)\n  .map((row) => ({ id: row.id, name: row.name, email: row.email }));\n\nreturn [{\n  json: {\n    received: rows.length,\n    left_out: rows.length - customers.length,\n    has_left_out: customers.length < rows.length,\n    customers,\n  },\n}];"
+      },
+      "id": "63d493ee-645c-41a6-a389-462f79448c59",
+      "name": "Check the rows",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        680,
+        20
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "b3f95b57-ac79-4300-ae9c-525dc9e8f901",
+      "name": "Save the customers",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        880,
+        20
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "4a0fbd31-27f6-4beb-acd6-8da8f61252d6",
+              "leftValue": "={{ $json.has_left_out }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "c32915f7-126b-4034-a824-e39b46b14cee",
+      "name": "Any row left out?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1140,
+        20
+      ]
+    },
+    {
+      "parameters": {
+        "eventType": "WARNING",
+        "automationId": "={{ $('Settings').first().json.automation_id }}",
+        "executionId": "={{ $execution.id }}",
+        "description": "={{ $('Check the rows').first().json.left_out }} of {{ $('Check the rows').first().json.received }} customers left out: no email address"
+      },
+      "id": "9739a237-ca73-4252-ad2e-33934b24205e",
+      "name": "Register warning",
+      "type": "n8n-nodes-infini-analytics.infiniAnalytics",
+      "typeVersion": 1,
+      "position": [
+        1360,
+        -20
+      ],
+      "executeOnce": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "eventType": "END",
+        "automationId": "={{ $('Settings').first().json.automation_id }}",
+        "executionId": "={{ $execution.id }}",
+        "description": "={{ $('Check the rows').first().json.customers.length }} customers saved"
+      },
+      "id": "6b1518e2-4569-4677-a2d4-ca15b4ccd3ec",
+      "name": "Register end",
+      "type": "n8n-nodes-infini-analytics.infiniAnalytics",
+      "typeVersion": 1,
+      "position": [
+        1580,
+        180
+      ],
+      "executeOnce": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {},
+      "id": "85193f51-d760-4f4a-a772-cc2eab97fcf5",
+      "name": "When this workflow fails",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        -200,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "eventType": "ERROR",
+        "automationId": "PASTE_YOUR_AUTOMATION_ID",
+        "executionId": "={{ $json.execution?.id ?? 'activation-' + $now.toMillis() }}",
+        "description": "={{ $json.execution ? 'The workflow failed. ' + ($json.execution.url ?? '') : 'The trigger could not start the workflow.' }}",
+        "errorId": "={{ $json.execution?.lastNodeExecuted ?? 'trigger' }}",
+        "errorDescription": "={{ ($json.execution?.error?.message ?? $json.trigger?.error?.message ?? 'n8n sent no message').slice(0, 5000) }}"
+      },
+      "id": "68f39248-5ac8-43c1-abc5-05af8f547afa",
+      "name": "Register error",
+      "type": "n8n-nodes-infini-analytics.infiniAnalytics",
+      "typeVersion": 1,
+      "position": [
+        200,
+        400
+      ],
+      "executeOnce": true,
+      "onError": "continueRegularOutput"
+    }
+  ],
+  "connections": {
+    "Every morning at 7": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings": {
+      "main": [
+        [
+          {
+            "node": "Register start",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Register start": {
+      "main": [
+        [
+          {
+            "node": "Fetch customers",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch customers": {
+      "main": [
+        [
+          {
+            "node": "Check the rows",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check the rows": {
+      "main": [
+        [
+          {
+            "node": "Save the customers",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save the customers": {
+      "main": [
+        [
+          {
+            "node": "Any row left out?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Any row left out?": {
+      "main": [
+        [
+          {
+            "node": "Register warning",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Register end",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Register warning": {
+      "main": [
+        [
+          {
+            "node": "Register end",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When this workflow fails": {
+      "main": [
+        [
+          {
+            "node": "Register error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
