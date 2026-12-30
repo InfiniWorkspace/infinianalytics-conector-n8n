@@ -69,7 +69,7 @@ Three things to know:
 - **The node registers one event per item.** If several items reach it, turn on **Execute Once** in its settings.
 - **Its output is the answer of the API**, not the data it received. To use earlier data in the next nodes, refer to the node that has it, for example `{{ $('Fetch customers').item.json.name }}`.
 
-To register failures, add an **Error Trigger** to the same workflow, followed by an Infini Analytics node of the type **Error** with `{{ $json.execution.id }}` as the execution ID. It only runs in production executions.
+To register failures, add an **Error Trigger** to the same workflow, followed by an Infini Analytics node of the type **Error** with `{{ $json.execution.id }}` as the execution ID. It only runs in production executions, and n8n ignores it if the workflow has an **Error workflow** in its settings: in that case, register the failure in that other workflow.
 
 [templates](templates/README.md) has three workflows ready to import.
 

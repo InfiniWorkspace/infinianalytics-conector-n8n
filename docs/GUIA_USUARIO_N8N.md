@@ -141,7 +141,7 @@ En el campo **Execution ID** de cada nodo Infini Analytics, usa siempre una expr
 Consejos:
 
 - Activa **Continue on Fail** en los nodos de Infini Analytics para que un problema de red hacia Analytics **nunca** tumbe tu workflow de negocio.
-- Usa **Error Trigger** o la rama de error de tus nodos críticos para enrutar hacia un nodo `Infini Analytics: Error`, pasando el mensaje real del error (por ejemplo `{{ $json.error.message }}`) como **Error Description**.
+- Usa **Error Trigger** o la rama de error de tus nodos críticos para enrutar hacia un nodo `Infini Analytics: Error`, pasando el mensaje real del error (por ejemplo `{{ $json.error.message }}`) como **Error Description**. Si el flujo tiene un **Error workflow** en sus ajustes, n8n ignora su propio Error Trigger: registra el error en ese otro flujo.
 - Recuerda que el nodo `execution_id` se crea **una sola vez** por workflow: todas las ramas (incluida la de error) deben leer su valor con `{{ $('execution_id').item.json.execution_id }}`, no generar uno nuevo.
 
 ## 9. Ejemplo de workflow (JSON exportable de n8n)

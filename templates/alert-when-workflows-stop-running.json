@@ -66,7 +66,7 @@
     },
     {
       "parameters": {
-        "content": "## If the check itself fails\nFor example, because the API key expired. It runs apart, so it cannot read **Settings**.",
+        "content": "## If the check itself fails\nFor example, because the API key expired. It runs apart, so it cannot read **Settings**. n8n ignores it if this workflow has an **Error workflow** in its settings.",
         "height": 320,
         "width": 660,
         "color": 7

@@ -10,7 +10,7 @@ Three workflows to import in n8n: in the menu of a new workflow (the three dots)
 
 ## Log the start, warnings, end and errors of a scheduled workflow
 
-Every morning it downloads a list of customers, leaves out the ones without an email address and registers the run: start, a warning with the number of rows left out, and end. An Error Trigger in the same workflow registers the failures, with the node that failed and its message, in that same execution. Replace the three sample steps with your own.
+Every morning it downloads a list of customers, leaves out the ones without an email address and registers the run: start, a warning with the number of rows left out, and end. An Error Trigger in the same workflow registers the failures, with the node that failed and its message, in that same execution. Leave **Error workflow** empty in the settings of the workflow, or n8n ignores its Error Trigger. Replace the three sample steps with your own.
 
 ## Alert when a workflow has not run, even if n8n is down
 
