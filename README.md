@@ -63,9 +63,10 @@ Put a **Start** event after the trigger and an **End** event as the last step. A
 | **Description** | The text you will read in the execution. It accepts expressions |
 | **Error ID** and **Error Description** | Only with the type **Error**: a short code and the detail |
 
-Three things to know:
+Four things to know:
 
-- **If Infini Analytics does not answer, the node fails and stops your workflow.** To avoid it, open **Settings** in each Infini Analytics node and set **On Error** to **Continue**.
+- **If an event cannot be registered, your workflow goes on**, also with **On Error** in its default value, **Stop Workflow**. The node waits 10 seconds at most, and its output has the reason in `error` and a notice. This is also what happens with an expired token. To stop the workflow instead, turn on **Stop Workflow if Not Registered**.
+- **The nodes added with version 0.2.2 or earlier do stop the workflow**, also after updating. Open **Settings** in each one and set **On Error** to **Continue**, or add the node again.
 - **The node registers one event per item.** If several items reach it, turn on **Execute Once** in its settings.
 - **Its output is the answer of the API**, not the data it received. To use earlier data in the next nodes, refer to the node that has it, for example `{{ $('Fetch customers').item.json.name }}`.
 

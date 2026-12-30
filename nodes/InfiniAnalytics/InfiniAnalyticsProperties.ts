@@ -71,4 +71,16 @@ export const properties: INodeProperties[] = [
 		placeholder: 'e.g. TypeError: Cannot read property of undefined',
 		description: 'A detailed description of the error, normally provided by the language or platform of the automation',
 	},
+	{
+		displayName: 'Stop Workflow if Not Registered',
+		name: 'stopOnFailure',
+		type: 'boolean',
+		default: false,
+		displayOptions: {
+			show: {
+				'@version': [{ _cnd: { gte: 1.1 } }],
+			},
+		},
+		description: 'Whether to stop the workflow when Infini Analytics cannot register the event. If off, the workflow goes on, also with On Error in Stop Workflow, and the output has the reason.',
+	},
 ];

@@ -140,7 +140,7 @@ En el campo **Execution ID** de cada nodo Infini Analytics, usa siempre una expr
 
 Consejos:
 
-- Activa **Continue on Fail** en los nodos de Infini Analytics para que un problema de red hacia Analytics **nunca** tumbe tu workflow de negocio.
+- Si un evento no se puede registrar, tu workflow sigue, aunque **On Error** esté en su valor de fábrica, **Stop Workflow**. El nodo espera 10 segundos como máximo. Si prefieres que se pare, activa **Stop Workflow if Not Registered**. Los nodos añadidos con la versión 0.2.2 o anterior sí paran el workflow, también después de actualizar: en su pestaña **Settings**, pon **On Error** en **Continue**.
 - Usa **Error Trigger** o la rama de error de tus nodos críticos para enrutar hacia un nodo `Infini Analytics: Error`, pasando el mensaje real del error (por ejemplo `{{ $json.error.message }}`) como **Error Description**. Si el flujo tiene un **Error workflow** en sus ajustes, n8n ignora su propio Error Trigger: registra el error en ese otro flujo.
 - Recuerda que el nodo `execution_id` se crea **una sola vez** por workflow: todas las ramas (incluida la de error) deben leer su valor con `{{ $('execution_id').item.json.execution_id }}`, no generar uno nuevo.
 
@@ -285,17 +285,17 @@ token: <tu Bearer Token>
 }
 ```
 
-**Salida del nodo:** el JSON que devuelve la API de Infini Analytics se pasa tal cual al siguiente nodo del workflow. Si la llamada falla y tienes activado **Continue On Fail**, la salida es `{ "error": "<mensaje>" }` en lugar de interrumpir el workflow.
+**Salida del nodo:** el JSON que devuelve la API de Infini Analytics se pasa tal cual al siguiente nodo del workflow. Si el evento no se puede registrar, la salida es `{ "error": "<mensaje>" }`, con un aviso en el nodo, y el workflow sigue.
 
 ## 11. Solución de problemas comunes
 
 | Síntoma | Causa probable | Qué hacer |
 |---|---|---|
 | La credencial no se guarda / test falla | Bearer Token inválido, revocado o caducado | Genera/copia un token nuevo desde tu cuenta en analytics.infini.es |
-| El evento no aparece en el dashboard | `Automation ID` o `Execution ID` incorrectos, o error de red silenciado por *Continue On Fail* | Revisa la salida del nodo (campo `error` si existe) y verifica los IDs contra tu cuenta de Infini Analytics |
+| El evento no aparece en el dashboard | `Automation ID` o `Execution ID` incorrectos, token caducado o error de red | Revisa la salida del nodo (campo `error` si existe) y verifica los IDs contra tu cuenta de Infini Analytics |
 | El `execution_id` no coincide entre eventos de la misma ejecución | Cada nodo Infini Analytics genera su propio valor en vez de leer el nodo `execution_id` compartido | Crea el nodo `execution_id` una única vez, justo antes del primer `Start`, y en el resto de nodos Infini usa `{{ $('execution_id').item.json.execution_id }}` |
 | El nodo no aparece al buscarlo | La instancia no ha recargado la lista de community nodes, o están deshabilitados | Reinicia n8n; en self-hosted, comprueba que `N8N_COMMUNITY_PACKAGES_ENABLED` no esté a `false` |
-| Un fallo de Infini Analytics interrumpe mi workflow de negocio | *Continue On Fail* desactivado en el nodo | Actívalo en la pestaña **Settings** del nodo Infini Analytics |
+| Un fallo de Infini Analytics interrumpe mi workflow de negocio | El nodo se añadió con la versión 0.2.2 o anterior, o tiene activado **Stop Workflow if Not Registered** | En la pestaña **Settings**, pon **On Error** en **Continue**, o desactiva la opción |
 
 ## 12. Recursos y enlaces
 

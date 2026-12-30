@@ -43,14 +43,55 @@ test('one event per item, and the fields of the error only in an error', async (
 	assert.equal(failed.requests[0].body.error_description, 'It broke');
 });
 
-// What happens today when Infini Analytics does not answer. Changing it is a decision about the workflows of the
-// customers, so these two say it out loud.
 const down = () => {
 	throw Object.assign(new Error('connect ECONNREFUSED'), { code: 'ECONNREFUSED' });
 };
 
-test('if the API fails, the node stops the workflow', async () => {
-	await assert.rejects(runNode({ respond: down }), { name: 'NodeApiError' });
+const refused = () => {
+	throw Object.assign(new Error('Unauthorized'), { httpCode: '401' });
+};
+
+test('if the API fails, the workflow goes on, with the reason in the output and a notice in the editor', async () => {
+	for (const respond of [down, refused]) {
+		const { hints, output } = await runNode({ respond });
+		assert.deepEqual(Object.keys(output[0].json), ['error']);
+		assert.equal(hints.length, 1);
+		assert.match(hints[0].message, new RegExp(output[0].json.error));
+	}
+});
+
+test('it waits 10 seconds at most, also with many items', async () => {
+	const { output, requests } = await runNode({ items: [{ json: {} }, { json: {} }, { json: {} }], respond: down });
+	assert.equal(requests.length, 1);
+	assert.equal(requests[0].timeout, 10000);
+	assert.deepEqual(output.map((item) => item.pairedItem), [0, 1, 2]);
+	assert.ok(output.every((item) => item.json.error === 'connect ECONNREFUSED'));
+});
+
+test('an event that the API rejects does not prevent the next ones', async () => {
+	let calls = 0;
+	const { output } = await runNode({
+		items: [{ json: {} }, { json: {} }],
+		respond: () => (calls++ === 0 ? refused() : { registered: true }),
+	});
+	assert.deepEqual(output.map((item) => item.json), [{ error: 'Unauthorized' }, { registered: true }]);
+});
+
+test('with everything registered there is no notice', async () => {
+	assert.deepEqual((await runNode({})).hints, []);
+});
+
+test('who prefers to stop can choose it', async () => {
+	await assert.rejects(runNode({ parameters: { stopOnFailure: true }, respond: down }), { name: 'NodeApiError' });
+});
+
+test('a node added before version 1.1 behaves as it did', async () => {
+	await assert.rejects(runNode({ typeVersion: 1, respond: down }), { name: 'NodeApiError' });
+
+	const { hints, requests } = await runNode({ typeVersion: 1, items: [{ json: {} }, { json: {} }], continueOnFail: true, respond: down });
+	assert.equal(requests.length, 2);
+	assert.ok(!('timeout' in requests[0]));
+	assert.deepEqual(hints, []);
 });
 
 test('if the API fails and the node is set to continue, the workflow goes on with the error as data', async () => {
