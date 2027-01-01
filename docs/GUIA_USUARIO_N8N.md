@@ -28,54 +28,46 @@ Tiene una sola operación: **Register Event**.
 5. La primera vez, este panel muestra un aviso *"Install this node to start using it"* y un botón **Install node**: púlsalo para instalarlo en tu instancia.
 6. Una vez instalado, el nodo se añade a tu flujo y ya puedes configurarlo. En usos posteriores no volverá a pedirte instalación: aparecerá directamente al buscarlo.
 
+La instalación la hace un propietario o administrador de la instancia, una sola vez para todos.
+
+**Qué versión tienes.** El panel de nodos instala la última versión que n8n ha verificado, que es la 0.2.2 hasta que verifique la 0.3.0. En una instancia self-hosted también se puede instalar la 0.3.0 desde npm, en **Settings > Community nodes**, con el nombre `n8n-nodes-infini-analytics`. Cambian estas cosas:
+
+| | 0.2.2 | 0.3.0 |
+|---|---|---|
+| Al guardar la credencial | Dice que la prueba falla aunque el token sea correcto | Comprueba el token |
+| Campo **API URL** en la credencial | No existe | Se deja como está |
+| Si un evento no se puede registrar | El workflow se para, salvo que **On Error** esté en **Continue** | El workflow sigue |
+| Opción **Stop Workflow if Not Registered** | No existe | Desactivada |
+
 > Si no aparece en el buscador: en instancias self-hosted, un administrador debe tener habilitados los *community nodes* (variable `N8N_COMMUNITY_PACKAGES_ENABLED` distinta de `false`). Esto no aplica a n8n Cloud. Más info: https://docs.n8n.io/integrations/community-nodes/installation/
 
 ## 4. Configurar las credenciales
 
-El nodo necesita una credencial de tipo **Infini Analytics API**, con un único dato: tu **Bearer Token**.
+El nodo necesita una credencial de tipo **Infini Analytics API** con tu token de registro. En la 0.3.0 tiene además la dirección de la API, que ya viene puesta.
 
-1. Entra en [analytics.infini.es](https://analytics.infini.es) con tu cuenta y localiza tu token de API (Bearer Token) en la sección de tu cuenta/organización.
-2. En n8n, ve a **Credentials → New Credential**.
-3. Busca **Infini Analytics API**.
-4. Pega el token en el campo **Bearer Token** y guarda. Deja **API URL** como está, salvo que uses otro entorno.
+1. Entra en [analytics.infini.es](https://analytics.infini.es) y abre la página **Organización**, pestaña **Tokens de registro**. Copia uno, o crea uno para n8n: puede tener fecha de caducidad y limitarse a algunas automatizaciones.
+2. En n8n, crea una credencial nueva y busca **Infini Analytics API**.
+3. Pega el token en el campo **Bearer Token** y guarda. Si aparece **API URL**, déjala como está, salvo que uses otro entorno.
 
-Al guardar, n8n valida automáticamente el token haciendo una llamada de prueba contra Infini Analytics; si el token no es válido, la credencial no se guardará como "verificada".
+Con la 0.3.0, n8n comprueba el token al guardar, sin registrar ningún evento. Con la 0.2.2, la prueba falla siempre, también con un token correcto: guarda la credencial igualmente y comprueba que llegan los eventos.
 
-> Los otros dos identificadores que necesita el nodo — **Automation ID** y **Execution ID** — no se configuran en la credencial: se indican en cada nodo, porque identifican la automatización y la ejecución concretas, no tu cuenta. El **Automation ID** lo copias directamente desde tu cuenta de Infini Analytics Web (sección de la automatización correspondiente).
+> Los otros dos identificadores que necesita el nodo, **Automation ID** y **Execution ID**, no se configuran en la credencial: se indican en cada nodo, porque identifican la automatización y la ejecución concretas, no tu cuenta. El **Automation ID** se copia desde la página de la automatización en Infini Analytics.
 
-## 5. Crear el `execution_id` (una sola vez por ejecución)
+## 5. El Execution ID
 
-El **Execution ID** identifica una ejecución concreta de principio a fin. **Todos** los nodos Infini Analytics que coloques en el mismo workflow (Start, Event, Warning, Error, End) deben enviar **el mismo** `execution_id`, para que Infini Analytics pueda agrupar esos eventos como parte de una única ejecución. Si cada nodo genera el suyo, en el dashboard verás ejecuciones sueltas e inconexas en lugar de una traza completa.
+El **Execution ID** identifica una ejecución concreta de principio a fin. **Todos** los nodos Infini Analytics de un mismo workflow (Start, Event, Warning, Error, End) deben enviar **el mismo** valor, para que Infini Analytics agrupe esos eventos en una única ejecución. Si cada nodo genera el suyo, en el panel verás ejecuciones sueltas en lugar de una traza completa.
 
-Por eso:
-
-- **Créalo una única vez por workflow**, con un nodo **Edit Fields (Set)** colocado **justo antes** del primer nodo Infini Analytics — el que registra el evento `Start` y abre tu flujo de monitorización.
-- **No lo regeneres** en ningún otro punto: el resto de nodos Infini Analytics deben *leer* el valor de ese mismo nodo `Set`, nunca crear uno nuevo.
-
-### 5.1 Configurar el nodo `execution_id`
-
-1. Añade un nodo **Edit Fields (Set)** justo antes de tu primer nodo Infini Analytics, y renómbralo a `execution_id` (así lo identificas fácilmente después).
-2. Déjalo en modo **Manual Mapping** y añade un campo en **Fields to Set**:
-   - **Name**: `execution_id`
-   - **Type**: String
-   - **Value**: una expresión que genere un valor único por ejecución. Dos opciones:
-     - **Timestamp** (la más simple, no necesita nodos extra): `{{ new Date().toISOString() }}` → genera algo como `2026-07-10T07:16:12.897Z`.
-     - **UUID** (unicidad garantizada incluso si dos ejecuciones arrancan en el mismo milisegundo): usa un nodo **Crypto** (acción "Generate" → tipo "UUID") en vez del Set, o cualquier expresión de tu instancia que genere un UUID.
+n8n ya da un identificador a cada ejecución. Escribe esta expresión en el campo **Execution ID** de todos los nodos, sin ningún nodo adicional:
 
 ```
-[Trigger] → [execution_id (Set)] → [Infini Analytics: Start] → ...tu workflow...
+{{ $execution.id }}
 ```
 
-### 5.2 Leer el `execution_id` desde cada nodo Infini Analytics
+Es el mismo número que aparece en la lista de ejecuciones de n8n, así que es fácil pasar de un sitio al otro.
 
-En el campo **Execution ID** de cada nodo Infini Analytics, usa siempre una expresión (`fx`) que apunte al nodo `execution_id` — **nunca lo escribas a mano** ni lo dupliques:
+Solo hay un caso distinto: detrás de un **Error Trigger** se usa `{{ $json.execution.id }}`, que es la ejecución que ha fallado. Ahí, `{{ $execution.id }}` sería la del propio Error Trigger. Está explicado en la [sección 8](#8-patrones-de-uso-recomendados).
 
-- Si el nodo Infini Analytics está **conectado justo después** del nodo `execution_id` (típicamente el primer `Start`):
-  `{{ $json.execution_id }}`
-- Para **cualquier otro** nodo Infini Analytics más adelante en el flujo (Event, Warning, Error, End), que ya no recibe la salida directa del nodo `execution_id`:
-  `{{ $('execution_id').item.json.execution_id }}`
-
-> **Consejo:** usa siempre la segunda forma (`{{ $('execution_id').item.json.execution_id }}`) en todos tus nodos Infini Analytics, incluido el primero. Así no dependes de si el nodo está "justo después" o no, y evitas roturas si más adelante reordenas el flujo. Si renombras el nodo `Set`, recuerda actualizar el nombre entre comillas.
+> Si tus workflows ya crean su identificador con un nodo **Edit Fields (Set)** y lo leen con `{{ $('execution_id').first().json.execution_id }}`, siguen funcionando. No hace falta cambiarlos.
 
 ## 6. Campos del nodo — Register Event
 
@@ -83,10 +75,12 @@ En el campo **Execution ID** de cada nodo Infini Analytics, usa siempre una expr
 |---|---|---|---|
 | **Event Type** | Lista | Sí | `Start` · `Event` · `Warning` · `Error` · `End` |
 | **Automation ID** | Texto | Sí | Se copia de tu automatización en Infini Analytics Web, p. ej. `3f0c1b52-6f0e-4a53-9a57-0c6f3f1a2b4d` |
-| **Execution ID** | Texto (expresión) | Sí | Referencia al nodo `execution_id` creado una vez al inicio del flujo — ver [sección 5](#5-crear-el-execution_id-una-sola-vez-por-ejecución): `{{ $('execution_id').item.json.execution_id }}` |
+| **Execution ID** | Texto (expresión) | Sí | El mismo valor en todos los nodos: `{{ $execution.id }}`. Ver la [sección 5](#5-el-execution-id) |
 | **Description** | Texto (admite expresiones) | Sí | Texto libre, p. ej. `Processed {{ $json.count }} records` |
 | **Error ID** *(solo si Event Type = Error)* | Texto | Sí | Código corto del error, p. ej. `e0001` |
 | **Error Description** *(solo si Event Type = Error)* | Texto | Sí | Detalle del error, p. ej. `TypeError: Cannot read property of undefined` |
+
+**Description** admite hasta 2000 caracteres, **Error ID** hasta 255 y **Error Description** hasta 5000. Si un texto puede ser más largo, recórtalo en la expresión, por ejemplo con `.slice(0, 2000)`: la API rechaza el evento.
 
 **Error ID** y **Error Description** solo se usan (y solo aparecen en el nodo) cuando **Event Type = Error**; para el resto de tipos de evento no existen ni hace falta rellenarlos.
 
@@ -94,7 +88,7 @@ En el campo **Execution ID** de cada nodo Infini Analytics, usa siempre una expr
 
 | Event Type | Cuándo usarlo |
 |---|---|
-| **Start** | Al principio de la ejecución, justo después de crear el `execution_id` |
+| **Start** | Al principio de la ejecución, justo después del disparador |
 | **Event** | En puntos clave (checkpoints) durante la ejecución |
 | **Warning** | Cuando se detecta un problema no crítico |
 | **Error** | Cuando ocurre un error; **marca la ejecución como fallida** en Infini Analytics |
@@ -124,29 +118,37 @@ En el campo **Execution ID** de cada nodo Infini Analytics, usa siempre una expr
 
 ## 8. Patrones de uso recomendados
 
-**Monitorización básica** — envolver el workflow con Start y End:
+**Monitorización básica.** Envuelve el workflow con Start y End:
 
-```
-[Trigger] → [execution_id] → [Infini: Start] → [...tu workflow...] → [Infini: End]
-```
+1. El disparador de tu workflow.
+2. Infini Analytics, tipo **Start**.
+3. Los nodos de tu workflow, con un **Event** en los puntos que quieras ver.
+4. Infini Analytics, tipo **End**.
 
-**Con checkpoints intermedios y manejo de errores:**
+**Registrar cualquier fallo.** En el mismo workflow, sin conectarlo con lo anterior, añade un **Error Trigger** seguido de un nodo Infini Analytics de tipo **Error** con estos valores:
 
-```
-[Trigger] → [execution_id] → [Infini: Start] → [Paso A] → [Infini: Event] → [Paso B] → [Infini: End]
-                                                                  ↓ en caso de error
-                                                           [Infini: Error]
-```
+| Campo | Valor |
+|---|---|
+| **Automation ID** | El mismo que en los demás nodos |
+| **Execution ID** | `{{ $json.execution.id }}` |
+| **Error ID** | `{{ $json.execution.lastNodeExecuted }}`, el nodo que ha fallado |
+| **Error Description** | `{{ $json.execution.error.message }}` |
+
+Dos límites de n8n: el Error Trigger no se ejecuta cuando lanzas el workflow a mano desde el editor, y n8n lo ignora si el workflow tiene un **Error workflow** en sus ajustes. En ese caso, pon el nodo de tipo **Error** en ese otro workflow, con los mismos valores.
+
+**Seguir después de un fallo.** Si quieres que el workflow continúe cuando falla un nodo, pon su **On Error** en **Continue (using error output)** y conecta esa salida a un nodo Infini Analytics de tipo **Error**, con `{{ $execution.id }}` como **Execution ID**. Si después se registra el **End**, la ejecución queda como finalizada con error.
 
 Consejos:
 
-- Si un evento no se puede registrar, tu workflow sigue, aunque **On Error** esté en su valor de fábrica, **Stop Workflow**. El nodo espera 10 segundos como máximo. Si prefieres que se pare, activa **Stop Workflow if Not Registered**. Los nodos añadidos con la versión 0.2.2 o anterior sí paran el workflow, también después de actualizar: en su pestaña **Settings**, pon **On Error** en **Continue**.
-- Usa **Error Trigger** o la rama de error de tus nodos críticos para enrutar hacia un nodo `Infini Analytics: Error`, pasando el mensaje real del error (por ejemplo `{{ $json.error.message }}`) como **Error Description**. Si el flujo tiene un **Error workflow** en sus ajustes, n8n ignora su propio Error Trigger: registra el error en ese otro flujo.
-- Recuerda que el nodo `execution_id` se crea **una sola vez** por workflow: todas las ramas (incluida la de error) deben leer su valor con `{{ $('execution_id').item.json.execution_id }}`, no generar uno nuevo.
+- **Que un evento sin registrar no pare tu workflow.** Con los nodos añadidos desde la 0.3.0 ya es así, aunque **On Error** esté en su valor de fábrica, **Stop Workflow**. Si prefieres que se pare, activa **Stop Workflow if Not Registered**. Los nodos añadidos con la versión 0.2.2 o anterior sí paran el workflow, también después de actualizar: en su pestaña **Settings**, pon **On Error** en **Continue**.
+- **Cuánto espera.** Desde la 0.3.0, cada petición espera 10 segundos como máximo. Si el nodo recibe varios elementos y la API no contesta al primero, no lo intenta con el resto.
+- **Un evento por elemento.** El nodo registra un evento por cada elemento que recibe: con 200 facturas, 200 eventos. Activa **Execute Once** en **Settings** cuando solo quieras uno, como en Start y End.
+
+En la carpeta [templates](../templates/README.md) hay tres workflows completos para importar.
 
 ## 9. Ejemplo de workflow (JSON exportable de n8n)
 
-Ejemplo ilustrativo con disparador manual, creación del `execution_id`, evento `Start`, un paso de negocio y evento `End`. Puedes pegarlo en n8n con Ctrl+V, o con **Import JSON** en el menú del flujo (recuerda seleccionar tu propia credencial tras importar, ya que el `id` de credencial no se transfiere entre instancias):
+Ejemplo ilustrativo con disparador manual, evento `Start`, un paso de negocio y evento `End`. Sirve para las dos versiones del nodo. Puedes pegarlo en n8n con Ctrl+V, o con **Import JSON** en el menú del flujo (recuerda seleccionar tu propia credencial tras importar, ya que el `id` de credencial no se transfiere entre instancias):
 
 ```json
 {
@@ -162,37 +164,16 @@ Ejemplo ilustrativo con disparador manual, creación del `execution_id`, evento 
     },
     {
       "parameters": {
-        "mode": "manual",
-        "assignments": {
-          "assignments": [
-            {
-              "id": "a1b2c3d4-0000-4000-8000-000000000000",
-              "name": "execution_id",
-              "value": "={{ new Date().toISOString() }}",
-              "type": "string"
-            }
-          ]
-        },
-        "options": {}
-      },
-      "id": "1f2a3b4c-0000-4000-8000-000000000005",
-      "name": "execution_id",
-      "type": "n8n-nodes-base.set",
-      "typeVersion": 3.4,
-      "position": [460, 300]
-    },
-    {
-      "parameters": {
         "eventType": "START",
         "automationId": "3f0c1b52-6f0e-4a53-9a57-0c6f3f1a2b4d",
-        "executionId": "={{ $('execution_id').item.json.execution_id }}",
+        "executionId": "={{ $execution.id }}",
         "description": "Automatización iniciada"
       },
       "id": "1f2a3b4c-0000-4000-8000-000000000002",
       "name": "Infini Analytics: Start",
       "type": "n8n-nodes-infini-analytics.infiniAnalytics",
       "typeVersion": 1,
-      "position": [680, 300],
+      "position": [460, 300],
       "credentials": {
         "infiniAnalyticsApi": {
           "id": "REPLACE_WITH_YOUR_CREDENTIAL_ID",
@@ -207,20 +188,20 @@ Ejemplo ilustrativo con disparador manual, creación del `execution_id`, evento 
       "name": "Tu lógica de negocio",
       "type": "n8n-nodes-base.noOp",
       "typeVersion": 1,
-      "position": [900, 300]
+      "position": [680, 300]
     },
     {
       "parameters": {
         "eventType": "END",
         "automationId": "3f0c1b52-6f0e-4a53-9a57-0c6f3f1a2b4d",
-        "executionId": "={{ $('execution_id').item.json.execution_id }}",
+        "executionId": "={{ $execution.id }}",
         "description": "Automatización finalizada correctamente"
       },
       "id": "1f2a3b4c-0000-4000-8000-000000000004",
       "name": "Infini Analytics: End",
       "type": "n8n-nodes-infini-analytics.infiniAnalytics",
       "typeVersion": 1,
-      "position": [1120, 300],
+      "position": [900, 300],
       "credentials": {
         "infiniAnalyticsApi": {
           "id": "REPLACE_WITH_YOUR_CREDENTIAL_ID",
@@ -232,9 +213,7 @@ Ejemplo ilustrativo con disparador manual, creación del `execution_id`, evento 
   ],
   "connections": {
     "Manual Trigger": {
-      "main": [[{ "node": "execution_id", "type": "main", "index": 0 }]]
-    },
-    "execution_id": {
+
       "main": [[{ "node": "Infini Analytics: Start", "type": "main", "index": 0 }]]
     },
     "Infini Analytics: Start": {
@@ -251,7 +230,7 @@ Ejemplo ilustrativo con disparador manual, creación del `execution_id`, evento 
 
 Sección opcional, útil solo si necesitas depurar o comparar con lo que ves en el dashboard de Infini Analytics.
 
-**Endpoint:** `POST https://api.analytics.infini.es/v1/register/`
+**Endpoint:** `POST https://api.analytics.infini.es/v1/register/`, o la dirección que tenga **API URL** en la credencial.
 
 **Cabeceras:**
 ```
@@ -266,7 +245,7 @@ token: <tu Bearer Token>
 ```json
 {
   "automation_id": "3f0c1b52-6f0e-4a53-9a57-0c6f3f1a2b4d",
-  "execution_id": "2026-07-10T07:16:12.897Z",
+  "execution_id": "1024",
   "event": "START",
   "description": "Automatización iniciada"
 }
@@ -277,7 +256,7 @@ token: <tu Bearer Token>
 ```json
 {
   "automation_id": "3f0c1b52-6f0e-4a53-9a57-0c6f3f1a2b4d",
-  "execution_id": "2026-07-10T07:16:12.897Z",
+  "execution_id": "1024",
   "event": "ERROR",
   "description": "Fallo al procesar el pedido",
   "error_id": "e0001",
@@ -285,17 +264,20 @@ token: <tu Bearer Token>
 }
 ```
 
-**Salida del nodo:** el JSON que devuelve la API de Infini Analytics se pasa tal cual al siguiente nodo del workflow. Si el evento no se puede registrar, la salida es `{ "error": "<mensaje>" }`, con un aviso en el nodo, y el workflow sigue.
+**Salida del nodo:** el JSON que devuelve la API de Infini Analytics se pasa tal cual al siguiente nodo del workflow. Si el evento no se puede registrar y el workflow sigue, la salida es `{ "error": "<mensaje>" }`; desde la 0.3.0, también con un aviso en el nodo. Para usar datos anteriores en los nodos siguientes, tómalos del nodo que los tiene: `{{ $('Nombre del nodo').item.json.campo }}`.
 
 ## 11. Solución de problemas comunes
 
 | Síntoma | Causa probable | Qué hacer |
 |---|---|---|
-| La credencial no se guarda / test falla | Bearer Token inválido, revocado o caducado | Genera/copia un token nuevo desde tu cuenta en analytics.infini.es |
+| La prueba de la credencial falla | Con la 0.2.2 falla siempre. Con la 0.3.0, el token no existe o ha caducado | Con la 0.2.2, guárdala y sigue. Con la 0.3.0, copia o crea un token en **Organización**, pestaña **Tokens de registro** |
+| El nodo devuelve un 401 y la credencial es correcta | El token está limitado a otras automatizaciones | Cambia su alcance, o usa otro token |
+| La salida del nodo tiene `"registered": false` | La automatización está archivada: el evento no se guarda | Desarchívala, o usa el **Automation ID** de otra |
 | El evento no aparece en el dashboard | `Automation ID` o `Execution ID` incorrectos, token caducado o error de red | Revisa la salida del nodo (campo `error` si existe) y verifica los IDs contra tu cuenta de Infini Analytics |
-| El `execution_id` no coincide entre eventos de la misma ejecución | Cada nodo Infini Analytics genera su propio valor en vez de leer el nodo `execution_id` compartido | Crea el nodo `execution_id` una única vez, justo antes del primer `Start`, y en el resto de nodos Infini usa `{{ $('execution_id').item.json.execution_id }}` |
+| Los eventos de una misma ejecución aparecen en ejecuciones distintas | Los nodos no envían el mismo **Execution ID** | Usa `{{ $execution.id }}` en todos, y `{{ $json.execution.id }}` detrás de un Error Trigger |
+| Un fallo no aparece como error | No hay Error Trigger, el workflow se lanzó a mano o tiene un **Error workflow** en sus ajustes | Revisa la [sección 8](#8-patrones-de-uso-recomendados) |
 | El nodo no aparece al buscarlo | La instancia no ha recargado la lista de community nodes, o están deshabilitados | Reinicia n8n; en self-hosted, comprueba que `N8N_COMMUNITY_PACKAGES_ENABLED` no esté a `false` |
-| Un fallo de Infini Analytics interrumpe mi workflow de negocio | El nodo se añadió con la versión 0.2.2 o anterior, o tiene activado **Stop Workflow if Not Registered** | En la pestaña **Settings**, pon **On Error** en **Continue**, o desactiva la opción |
+| Un fallo de Infini Analytics interrumpe mi workflow de negocio | El nodo se añadió con la versión 0.2.2 o anterior, o tiene activado **Stop Workflow if Not Registered** | En la pestaña **Settings**, pon **On Error** en **Continue**. Si es por la opción, desactívala |
 
 ## 12. Recursos y enlaces
 
