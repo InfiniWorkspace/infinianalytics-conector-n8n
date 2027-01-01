@@ -21,7 +21,9 @@ The node is [verified by n8n](https://n8n.io/integrations/infini-analytics/), so
 1. Open the nodes panel and search for **Infini Analytics**.
 2. Open the one with the verified mark and select **Install node**.
 
-If your instance hides the verified nodes, install the package `n8n-nodes-infini-analytics` as the [n8n documentation](https://docs.n8n.io/integrations/community-nodes/installation/) explains.
+The nodes panel installs the last version that n8n has verified: 0.2.2, until it verifies 0.3.0. This page describes 0.3.0, and says what is different in 0.2.2.
+
+If your instance hides the verified nodes, or to have 0.3.0 already in a self-hosted one, install the package `n8n-nodes-infini-analytics` as the [n8n documentation](https://docs.n8n.io/integrations/community-nodes/installation/) explains.
 
 ## Operations
 
@@ -43,10 +45,10 @@ You need an [Infini Analytics](https://analytics.infini.es) account. Create a cr
 
 | Field | Description |
 |---|---|
-| **Bearer Token** | The registration token of your organization |
-| **API URL** | The address of the API. Leave it as it is unless you use another environment |
+| **Bearer Token** | A registration token of your organization, from the **Registration tokens** tab of the **Organization** page |
+| **API URL** | The address of the API. Leave it as it is unless you use another environment. Version 0.2.2 does not have it |
 
-When you save it, n8n checks the token. The check registers no event.
+When you save it, n8n checks the token. The check registers no event. In 0.2.2 this check always fails, also with a correct token: save the credential and go on.
 
 ## Compatibility
 
@@ -65,7 +67,7 @@ Put a **Start** event after the trigger and an **End** event as the last step. A
 
 Four things to know:
 
-- **If an event cannot be registered, your workflow goes on**, also with **On Error** in its default value, **Stop Workflow**. The node waits 10 seconds at most, and its output has the reason in `error` and a notice. This is also what happens with an expired token. To stop the workflow instead, turn on **Stop Workflow if Not Registered**.
+- **If an event cannot be registered, your workflow goes on**, also with **On Error** in its default value, **Stop Workflow**. Each request waits 10 seconds at most, and if the API does not answer for one item, the node does not try the rest. Its output has the reason in `error` and a notice. This is also what happens with an expired token. To stop the workflow instead, turn on **Stop Workflow if Not Registered**.
 - **The nodes added with version 0.2.2 or earlier do stop the workflow**, also after updating. Open **Settings** in each one and set **On Error** to **Continue**, or add the node again.
 - **The node registers one event per item.** If several items reach it, turn on **Execute Once** in its settings.
 - **Its output is the answer of the API**, not the data it received. To use earlier data in the next nodes, refer to the node that has it, for example `{{ $('Fetch customers').item.json.name }}`.
